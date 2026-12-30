@@ -110,7 +110,7 @@ class Bird(models.Model):
         related_name="owner",
     )
     is_owned = models.BooleanField(
-        default=False,
+        default=True,
         verbose_name=_("I own this bird"),
         help_text=_(
             "Sometimes when you are the owner, the bird is not at your disposal due to a trade"
