@@ -734,10 +734,16 @@ class BirdAppAdminTest(TestCase):
     def test_bird_mark_as_owned(self):
         """Test if the Mark as owned admin action works"""
 
-        Bird.objects.create(user=self.pybudgie_user, ring_number="5TJJ-2802-2022"),
+        Bird.objects.create(
+            user=self.pybudgie_user, ring_number="5TJJ-2802-2022", is_owned=False
+        ),
         selected_birds = [
-            Bird.objects.create(user=self.pybudgie_user, ring_number="5TJJ-0801-2022"),
-            Bird.objects.create(user=self.pybudgie_user, ring_number="5TJJ-2710-2022"),
+            Bird.objects.create(
+                user=self.pybudgie_user, ring_number="5TJJ-0801-2022", is_owned=False
+            ),
+            Bird.objects.create(
+                user=self.pybudgie_user, ring_number="5TJJ-2710-2022", is_owned=False
+            ),
         ]
 
         self.client.login(
