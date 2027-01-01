@@ -13,6 +13,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
     <script src="https://www.nabssar.org/coi_calculator/inbreeding.js"></script>
     <script src="{% static 'js/treant.js' %}"></script>
+    <script src="{% static 'js/familytree_zoom.js' %}"></script>
 
     <style>
     .submit-row {
@@ -55,6 +56,56 @@
 
     .node-name {
         font-weight: bold;
+    }
+
+    #family_tree_viewport {
+        position: relative;
+        height: calc(100vh - 320px);
+        min-height: 400px;
+        overflow: hidden;
+        /* Keep the (large) tree from widening the admin layout */
+        contain: size;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: #fafafa;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    /* Start at 0x0 so Treant ("resize") sizes the container to the tree itself,
+       without stretching it to the viewport width */
+    #family_tree {
+        width: 0;
+        height: 0;
+    }
+
+    #family_tree_viewport.is-dragging {
+        cursor: grabbing;
+        user-select: none;
+    }
+
+    .family-tree-toolbar {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 10;
+        display: flex;
+        gap: 4px;
+    }
+
+    .family-tree-toolbar button {
+        min-width: 34px;
+        padding: 6px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: #fff;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 16px;
+    }
+
+    .family-tree-toolbar button:hover {
+        background: #f0f0f0;
     }
 
     .pdf-dropdown {
@@ -106,10 +157,25 @@
             var initialWidth = $('.submit-row').width();
             $('.submit-row').css('width', initialWidth + 'px');
         });
+        const familyTreeZoom = FamilyTreeZoom.init(
+            document.getElementById("family_tree_viewport"),
+            document.getElementById("family_tree")
+        );
+        document.getElementById("family_tree_zoom_in").addEventListener("click", familyTreeZoom.zoomIn);
+        document.getElementById("family_tree_zoom_out").addEventListener("click", familyTreeZoom.zoomOut);
+        document.getElementById("family_tree_fit").addEventListener("click", familyTreeZoom.fit);
+        document.getElementById("family_tree_reset").addEventListener("click", familyTreeZoom.reset);
+
         const familyTreeConfig = {
             chart: {
                 rootOrientation: 'WEST',
                 container: "#family_tree",
+                scrollbar: "resize",
+                callback: {
+                    onTreeLoaded: function () {
+                        familyTreeZoom.fit();
+                    }
+                },
                 connectors: {
                     type: "step",
                     style: {
@@ -129,13 +195,22 @@
         new Treant(familyTreeConfig);
 
         function downloadFamilyTreeAsImage() {
-            html2canvas(document.getElementById("family_tree")).then(function(canvas) {
-                const imgData = canvas.toDataURL('image/png');
+            // Export the whole tree at 100%, regardless of the current zoom/pan
+            return familyTreeZoom.withTransformCleared(function () {
+                return html2canvas(document.getElementById("family_tree"), {
+                    onclone: function (clonedDocument) {
+                        const clonedViewport = clonedDocument.getElementById("family_tree_viewport");
+                        clonedViewport.style.overflow = "visible";
+                        clonedViewport.style.contain = "none";
+                    }
+                }).then(function(canvas) {
+                    const imgData = canvas.toDataURL('image/png');
 
-                const link = document.createElement('a');
-                link.href = imgData;
-                link.download = '{{ bird }}_{% trans 'Family tree' %}.png';
-                link.click();
+                    const link = document.createElement('a');
+                    link.href = imgData;
+                    link.download = '{{ bird }}_{% trans 'Family tree' %}.png';
+                    link.click();
+                });
             });
         }
 
@@ -176,7 +251,15 @@
         <h3 class="result">Inbreeding: <span id="result"></span></h3>
         <ul id="breakdown"></ul>
 
-        <div id="family_tree"></div>
+        <div id="family_tree_viewport">
+            <div class="family-tree-toolbar">
+                <button type="button" id="family_tree_zoom_in" title="{% trans 'Zoom in' %}">+</button>
+                <button type="button" id="family_tree_zoom_out" title="{% trans 'Zoom out' %}">&minus;</button>
+                <button type="button" id="family_tree_fit">{% trans 'Fit to screen' %}</button>
+                <button type="button" id="family_tree_reset">100%</button>
+            </div>
+            <div id="family_tree"></div>
+        </div>
     </div>
 
     <div id="controls" class="hidden">

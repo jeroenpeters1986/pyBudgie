@@ -57,7 +57,132 @@
         );
     }
 
-    function init(viewport, content) {}
+    function init(viewport, content) {
+        var state = { scale: 1, x: 0, y: 0 };
+        var pointers = {}; // pointerId -> {x, y} in viewport coordinates
+
+        content.style.transformOrigin = "0 0";
+
+        function apply(next) {
+            state = next;
+            content.style.transform = transformFor(state);
+        }
+
+        function localPoint(event) {
+            var rect = viewport.getBoundingClientRect();
+            return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        }
+
+        function zoomAroundCentre(factor) {
+            apply(zoomAt(state, factor, viewport.clientWidth / 2, viewport.clientHeight / 2));
+        }
+
+        function activePointers() {
+            return Object.keys(pointers).map(function (id) {
+                return pointers[id];
+            });
+        }
+
+        viewport.addEventListener(
+            "wheel",
+            function (event) {
+                // Not cancelable: the browser already latched this scroll gesture
+                // to the page (the frame slid under the cursor), so don't zoom.
+                if (!event.cancelable) {
+                    return;
+                }
+                event.preventDefault();
+                var point = localPoint(event);
+                apply(zoomAt(state, Math.exp(-event.deltaY * 0.002), point.x, point.y));
+            },
+            { passive: false }
+        );
+
+        viewport.addEventListener("pointerdown", function (event) {
+            if (event.target.closest(".family-tree-toolbar")) {
+                return;
+            }
+            viewport.setPointerCapture(event.pointerId);
+            pointers[event.pointerId] = localPoint(event);
+            viewport.classList.add("is-dragging");
+        });
+
+        viewport.addEventListener("pointermove", function (event) {
+            var previous = pointers[event.pointerId];
+            if (!previous) {
+                return;
+            }
+            var current = localPoint(event);
+            var others = activePointers().filter(function (p) {
+                return p !== previous;
+            });
+
+            if (others.length === 0) {
+                // One pointer: drag the tree
+                apply({
+                    scale: state.scale,
+                    x: state.x + current.x - previous.x,
+                    y: state.y + current.y - previous.y,
+                });
+            } else {
+                // Two pointers: pinch around the midpoint between them
+                var other = others[0];
+                var before = Math.hypot(previous.x - other.x, previous.y - other.y);
+                var after = Math.hypot(current.x - other.x, current.y - other.y);
+                if (before > 0) {
+                    apply(
+                        zoomAt(
+                            state,
+                            after / before,
+                            (current.x + other.x) / 2,
+                            (current.y + other.y) / 2
+                        )
+                    );
+                }
+            }
+            pointers[event.pointerId] = current;
+        });
+
+        function endPointer(event) {
+            delete pointers[event.pointerId];
+            if (activePointers().length === 0) {
+                viewport.classList.remove("is-dragging");
+            }
+        }
+        viewport.addEventListener("pointerup", endPointer);
+        viewport.addEventListener("pointercancel", endPointer);
+
+        return {
+            zoomIn: function () {
+                zoomAroundCentre(ZOOM_STEP);
+            },
+            zoomOut: function () {
+                zoomAroundCentre(1 / ZOOM_STEP);
+            },
+            fit: function () {
+                apply(
+                    fitState(
+                        content.scrollWidth,
+                        content.scrollHeight,
+                        viewport.clientWidth,
+                        viewport.clientHeight
+                    )
+                );
+            },
+            reset: function () {
+                zoomAroundCentre(1 / state.scale);
+            },
+            withTransformCleared: function (fn) {
+                var saved = content.style.transform;
+                content.style.transform = "";
+                return Promise.resolve()
+                    .then(fn)
+                    .finally(function () {
+                        content.style.transform = saved;
+                    });
+            },
+        };
+    }
 
     return {
         MIN_SCALE: MIN_SCALE,
