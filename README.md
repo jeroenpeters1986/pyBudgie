@@ -38,6 +38,28 @@ OPENAI_IMAGE_MODEL=gpt-4.1-mini    ## Model of OpenAI
 OPENAI_IMAGE_MAX_DIMENSION=2000    ## Increase when results are bad
 ```
 
+## Deploy
+`make deploy` puts `origin/master` live on alwaysdata. It only runs from a clean local `master`
+that matches `origin/master`, and first runs the same checks as CI (pylama and the tests) locally.
+The packages in `.venv` must match `requirements.txt` and `requirements-dev.txt`.
+
+Needs SSH access to alwaysdata, and a `.env.deploy` file (ignored by git)
+with the API token and the server details. Start from the example:
+```
+cp .env.deploy.example .env.deploy
+```
+
+Once, to turn the folder on the server into a git checkout:
+```
+cd ~/pyBudgie
+git init -b master
+git remote add origin https://github.com/jeroenpeters1986/pyBudgie.git
+git fetch origin
+git reset origin/master
+git status                       ## Shows what differs on the server
+git reset --hard origin/master   ## Overwrites those differences
+```
+
 ## Useful resources
  * https://djangowaves.com/tutorial/multiple-languages-in-Django/
  * https://docs.djangoproject.com/en/3.1/topics/testing/tools/

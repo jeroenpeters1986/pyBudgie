@@ -62,6 +62,11 @@ run-test: install install-dev
 test: $(PO_FILES) generate-locales run-test coverage
 
 
+.PHONY: deploy
+deploy:
+	./scripts/deploy.sh
+
+
 .PHONY: clean
 clean:
 	-rm .requirements*
