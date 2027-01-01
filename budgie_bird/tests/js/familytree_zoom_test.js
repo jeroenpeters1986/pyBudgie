@@ -48,4 +48,13 @@ assert.strictEqual(
     "translate(20px, -3px) scale(0.5)"
 );
 
+// wheelFactor: mouse wheel (pixels) zooms gently
+assert.strictEqual(zoom.wheelFactor({ deltaY: -100, deltaMode: 0, ctrlKey: false }), Math.exp(0.2));
+
+// wheelFactor: trackpad pinch (ctrlKey, small deltas) zooms faster
+assert.strictEqual(zoom.wheelFactor({ deltaY: -10, deltaMode: 0, ctrlKey: true }), Math.exp(0.1));
+
+// wheelFactor: line-based wheels (deltaMode 1) count 16px per line
+assert.strictEqual(zoom.wheelFactor({ deltaY: 3, deltaMode: 1, ctrlKey: false }), Math.exp(-3 * 16 * 0.002));
+
 console.log("familytree_zoom: all tests passed");

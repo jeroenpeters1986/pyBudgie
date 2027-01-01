@@ -51,6 +51,13 @@
         };
     }
 
+    // Zoom factor for a wheel event. Trackpad pinch arrives as ctrlKey wheel
+    // events with small deltas, so it gets a larger multiplier.
+    function wheelFactor(event) {
+        var pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 800 : 1);
+        return Math.exp(-pixels * (event.ctrlKey ? 0.01 : 0.002));
+    }
+
     function transformFor(state) {
         return (
             "translate(" + state.x + "px, " + state.y + "px) scale(" + state.scale + ")"
@@ -93,13 +100,14 @@
                 }
                 event.preventDefault();
                 var point = localPoint(event);
-                apply(zoomAt(state, Math.exp(-event.deltaY * 0.002), point.x, point.y));
+                apply(zoomAt(state, wheelFactor(event), point.x, point.y));
             },
             { passive: false }
         );
 
         viewport.addEventListener("pointerdown", function (event) {
-            if (event.target.closest(".family-tree-toolbar")) {
+            // Only the primary button (left mouse, touch, pen) pans
+            if (event.button !== 0 || event.target.closest(".family-tree-toolbar")) {
                 return;
             }
             viewport.setPointerCapture(event.pointerId);
@@ -151,6 +159,12 @@
         }
         viewport.addEventListener("pointerup", endPointer);
         viewport.addEventListener("pointercancel", endPointer);
+        viewport.addEventListener("lostpointercapture", endPointer);
+
+        // Stop the browser's native image drag so grabbing a bird photo pans
+        viewport.addEventListener("dragstart", function (event) {
+            event.preventDefault();
+        });
 
         return {
             zoomIn: function () {
@@ -193,6 +207,7 @@
         zoomAt: zoomAt,
         fitState: fitState,
         transformFor: transformFor,
+        wheelFactor: wheelFactor,
         init: init,
     };
 });
