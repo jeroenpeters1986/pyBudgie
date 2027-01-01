@@ -451,6 +451,18 @@ msgstr "Download"
 msgid "As .png-image"
 msgstr "Als .png-afbeelding"
 
+#: budgie_bird/templates/budgie_bird/admin/bird_familytree.html
+msgid "Zoom in"
+msgstr "Inzoomen"
+
+#: budgie_bird/templates/budgie_bird/admin/bird_familytree.html
+msgid "Zoom out"
+msgstr "Uitzoomen"
+
+#: budgie_bird/templates/budgie_bird/admin/bird_familytree.html
+msgid "Fit to screen"
+msgstr "Passend"
+
 #: budgie_bird/templates/budgie_bird/admin/bird_familytree.html:169
 #: budgie_bird/templates/budgie_bird/admin/bird_familytree.html:170
 msgid "As .pdf-file"

@@ -681,6 +681,26 @@ class BirdAppAdminTest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
 
+    def test_admin_bird_familytree_has_zoom_viewer(self):
+        """The family tree is shown in a zoomable viewport with controls"""
+        self.client.login(
+            username=self.user_credentials["username"],
+            password=self.user_credentials["password"],
+        )
+        bird = Bird.objects.create(user=self.pybudgie_user, ring_number="ZOOM")
+
+        response = self.client.get(
+            reverse("admin:budgie_bird_bird_familytree", args=[bird.pk])
+        )
+
+        self.assertContains(response, 'id="family_tree_viewport"')
+        self.assertContains(response, "js/familytree_zoom.js")
+        self.assertContains(response, 'scrollbar: "resize"')
+        self.assertContains(response, "onTreeLoaded")
+        self.assertContains(response, 'title="Inzoomen"')
+        self.assertContains(response, 'title="Uitzoomen"')
+        self.assertContains(response, ">Passend<")
+
     def test_admin_bird_familytree_extra_information_uses_newlines(self):
         characteristic = BirdCharacteristic.objects.create(
             name="Tail",
