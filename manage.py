@@ -6,7 +6,11 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "pybudgie.settings")
+    default_settings = "pybudgie.settings"
+    if sys.argv[1:2] == ["test"]:
+        # Tests never touch the SFTP media storage of the dev settings
+        default_settings = "pybudgie.config.settings_test"
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", default_settings)
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
